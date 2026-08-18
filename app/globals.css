@@ -113,7 +113,8 @@
 
 /* GLV PROJECT Immobilier: identité générique bleu nuit, ivoire et or. */
 :root{--bg:#080d16;--panel:#111a29;--panel2:#18243a;--line:#34435b;--mint:#e8edf5;--gold:#d9b86c;--blue:#29466f}
-.landing{background:linear-gradient(90deg,#070b13f2 0%,#070b13d2 40%,#070b1338 74%),url('/art/real-estate/hero.png') center/cover,var(--bg)}
+:root{--mint:#5a8cff;--blue:#5a8cff;--gold:#ffc857;--coral:#ff6b5e}
+.landing{background:linear-gradient(90deg,#070b13f2 0%,#070b13d2 40%,#070b1338 74%),url('/art/real-estate/project-style/hero.webp') center/cover,var(--bg)}
 .setup-page{background:linear-gradient(130deg,#080d16,#111d31)}
 .game-shell,.online-game{background:radial-gradient(ellipse at 50% 42%,#1c2b44 0,#101827 55%,#070b12 100%)}
 .project-art{background-color:#1c2e4a}
