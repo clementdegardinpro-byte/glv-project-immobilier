@@ -111,5 +111,14 @@
 /* GLV PROJECT — identité agence immobilière */
 :root{--bg:#081411;--panel:#11231e;--panel2:#19332b;--line:#315148;--mint:#65d39b;--gold:#d9b86c;--blue:#6fa58f}.landing{background:linear-gradient(90deg,#06110ee8 0%,#06110ed0 40%,#06110e45 74%),url('/art/project-hero-v2.png') center/cover,var(--bg)}.setup-page{background:linear-gradient(130deg,#081411,#18352d)}.game-shell,.online-game{background:radial-gradient(ellipse at 50% 42%,#24463b 0,#10241e 55%,#07110e 100%)}.project-art{background-color:#294f42}.project-title small{color:#83c9aa}.brand span,.topbrand span{color:var(--gold)}
 
+/* GLV PROJECT Immobilier: identité générique bleu nuit, ivoire et or. */
+:root{--bg:#080d16;--panel:#111a29;--panel2:#18243a;--line:#34435b;--mint:#e8edf5;--gold:#d9b86c;--blue:#29466f}
+.landing{background:linear-gradient(90deg,#070b13f2 0%,#070b13d2 40%,#070b1338 74%),url('/art/real-estate/hero.png') center/cover,var(--bg)}
+.setup-page{background:linear-gradient(130deg,#080d16,#111d31)}
+.game-shell,.online-game{background:radial-gradient(ellipse at 50% 42%,#1c2b44 0,#101827 55%,#070b12 100%)}
+.project-art{background-color:#1c2e4a}
+.project-title small{color:#a8b9d4}
+.brand span,.topbrand span{color:var(--gold)}
+
 /* Collapse stacked project effects without hiding the single-effect case. */
 .project-effects-menu{position:relative;margin:0 10px 10px;border-top:1px solid #ffc85733;color:var(--ink);text-align:left}.project-effects-menu>summary{display:flex;align-items:center;justify-content:space-between;min-height:36px;padding:7px 9px;list-style:none;border:1px solid #ffc85755;border-radius:8px;background:#0c1522ed;color:var(--gold);font-size:9px;font-weight:900;letter-spacing:.1em;cursor:pointer}.project-effects-menu>summary::-webkit-details-marker{display:none}.project-effects-menu>summary:after{content:"⌄";margin-left:auto;padding-left:8px;font-size:14px}.project-effects-menu[open]>summary:after{content:"⌃"}.project-effects-menu>summary b{display:grid;place-items:center;min-width:19px;height:19px;margin-left:8px;border-radius:50%;background:var(--gold);color:#111927;font-size:10px}.project-effects-menu>div{position:absolute;left:0;right:0;bottom:40px;z-index:25;display:grid;gap:6px;max-height:190px;padding:8px;overflow:auto;border:1px solid #ffc85766;border-radius:10px;background:#0b1421f7;box-shadow:0 18px 45px #000c}.project-effects-menu .active-effect{width:100%;min-width:0;cursor:pointer}.project-effects-menu .active-effect:hover,.project-effects-menu .active-effect:focus{border-color:var(--gold);outline:2px solid #ffc85744}
