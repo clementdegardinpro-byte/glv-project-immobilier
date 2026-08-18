@@ -1,0 +1,32 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {cards} from "../data/cards.ts";
+import {actionsLeft,endTurn,MAX_HAND_SIZE,newGame,passTurn,playCard,resolveDiscard,tradeTwoForOne} from "../lib/game-engine/index.ts";
+import type {HistoryEvent} from "../lib/game-engine/index.ts";
+import {animationDuration,GAMEPLAY_ANIMATION} from "../config/animation.ts";
+
+function withCard(id:string,handSize=4){let s=newGame("standard",1);const source=cards.find(c=>c.id===id)!;const filler=cards.filter(c=>c.id!==id).slice(0,handSize-1).map((c,i)=>({...c,uid:`filler-${i}`}));return {...s,deck:s.deck.filter(c=>c.id!==id),players:s.players.map((p,i)=>i?p:{...p,hand:[...filler,{...source,uid:"tested-card"}]})}}
+
+test("l’audit couvre toutes les cartes et tous les effets déclarés",()=>{const handlers=new Set(["shield","draw2","replay","copy","cancel","crisis"]);assert.equal(cards.length,70);assert.equal(cards.filter(card=>card.type==="setback").length,20);assert.equal(new Set(cards.map(c=>c.id)).size,cards.length);for(const card of cards){assert.ok(card.title&&card.description&&card.illustration.image,card.id);if(card.type==="opportunity")assert.ok((card.value||0)>0,card.id);if(card.type==="setback")assert.ok((card.value||0)<0,card.id);if(card.effect)assert.ok(handlers.has(card.effect),`${card.id}:${card.effect}`)}});
+test("échanger deux cartes en pioche une et coûte une action",()=>{let s=newGame("standard",1),uids=s.players[0].hand.slice(0,2).map(card=>card.uid!),beforeDeck=s.deck.length;s=tradeTwoForOne(s,uids);assert.equal(s.players[0].hand.length,4);assert.equal(s.deck.length,beforeDeck-1);assert.equal(s.discard.length,2);assert.equal(actionsLeft(s),1)});
+test("un échange sur la dernière action passe au joueur suivant",()=>{let s=newGame("standard",1);s={...s,actionsTaken:1,actionsRemaining:1};const next=tradeTwoForOne(s,s.players[0].hand.slice(0,2).map(card=>card.uid!));assert.equal(next.active,1);assert.equal(actionsLeft(next),2)});
+
+test("chacune des 70 cartes est résolue une fois et journalisée avec son vrai identifiant",()=>{for(const definition of cards){let s=newGame("standard",1),projectId=s.projects[0].id,targetId=s.players[1].id;const playedCard={...definition,uid:`audit-${definition.id}`};s={...s,lastOpportunity:2,lastSetback:{targetId:s.players[0].id,projectId,amount:1,cardId:"audit-setback"},players:s.players.map((p,i)=>i?{...p,progress:{...p.progress,[projectId]:3}}:{...p,hand:[playedCard],progress:{...p.progress,[projectId]:2}})};const next=playCard(s,playedCard.uid,projectId,targetId);assert.notEqual(next,s,definition.id);assert.equal(next.players[0].hand.some(c=>c.uid===playedCard.uid),false,definition.id);const event=next.history.find(e=>typeof e!=="string"&&e.cardId===definition.id);assert.equal(typeof event==="string"||!event?undefined:event.cardId,definition.id,definition.id)}});
+
+test("Piochez 2 ajoute exactement deux cartes après le départ de la carte jouée",()=>{const s=withCard("a-1",4),beforeDeck=s.deck.length;const played=playCard(s,"tested-card");assert.equal(played.players[0].hand.length,5);assert.equal(beforeDeck-played.deck.length,2);assert.equal(played.pendingResolution,undefined)});
+
+test("un dépassement de main crée une défausse obligatoire sans supprimer de carte",()=>{const s=withCard("a-1",5);const played=playCard(s,"tested-card");assert.equal(played.players[0].hand.length,6);assert.equal(played.pendingResolution?.amount,1);assert.equal(MAX_HAND_SIZE,5)});
+
+test("la défausse obligatoire ne consomme aucune action",()=>{const s=withCard("a-1",5),charged=endTurn(playCard(s,"tested-card"));assert.equal(actionsLeft(charged),1);const uid=charged.players[0].hand[0].uid!;const resolved=resolveDiscard(charged,[uid]);assert.equal(resolved.players[0].hand.length,5);assert.equal(actionsLeft(resolved),1);assert.equal(resolved.pendingResolution,undefined)});
+
+test("une carte d’actions laisse trois actions disponibles après sa résolution",()=>{const s=withCard("a-2",4);assert.equal(actionsLeft(endTurn(playCard(s,"tested-card"))),3)});
+
+test("le journal crée des événements de carte indépendants et retrouvables",()=>{let s=withCard("a-0",4),projectId=s.projects[0].id;s=playCard(s,"tested-card",projectId);const first=s.history.at(-1) as HistoryEvent;const duplicate={...cards.find(c=>c.id==="a-0")!,uid:"same-again"};s={...s,players:s.players.map((p,i)=>i?p:{...p,hand:[...p.hand,duplicate]})};s=playCard(s,"same-again",projectId);const events=s.history.filter((e):e is HistoryEvent=>typeof e!=="string"&&e.type==="card_played");assert.equal(events.length,2);assert.equal(events[0].cardId,"a-0");assert.equal(events[1].cardId,"a-0");assert.notEqual(events[0].id,events[1].id);assert.equal(first.title,"Réseau local")});
+
+test("les deux vitesses visuelles sont centralisées et réellement différentes",()=>{assert.equal(animationDuration("normal"),3300);assert.equal(animationDuration("fast"),990);assert.ok(GAMEPLAY_ANIMATION.normal.cardDisplay>GAMEPLAY_ANIMATION.fast.cardDisplay)});
+
+test("chaque joueur commence son tour avec exactement cinq cartes",()=>{let s=newGame("standard",1);s={...s,players:s.players.map((p,i)=>i===1?{...p,hand:p.hand.slice(0,2)}:p)};const next=passTurn(s);assert.equal(next.active,1);assert.equal(next.players[1].hand.length,5)});
+
+test("les deux actions peuvent progresser sur le même projet",()=>{let s=newGame("standard",1);const opportunities=cards.filter(c=>c.type==="opportunity"&&c.value===1).slice(0,2).map((c,i)=>({...c,uid:`same-project-${i}`})),projectId=s.projects[0].id;s={...s,players:s.players.map((p,i)=>i?p:{...p,hand:opportunities})};s=endTurn(playCard(s,"same-project-0",projectId));const second=playCard(s,"same-project-1",projectId);assert.notEqual(second,s);assert.equal(second.players[0].progress[projectId],2)});
+
+test("un Imprévu est refusé tant que la cible n’a pas progressé sur ce projet",()=>{let s=newGame("standard",1),projectId=s.projects[0].id,targetId=s.players[1].id;const setback={...cards.find(c=>c.type==="setback")!,uid:"blocked-setback"};s={...s,players:s.players.map((p,i)=>i?{...p,progress:{...p.progress,[projectId]:0}}:{...p,hand:[setback]})};const blocked=playCard(s,"blocked-setback",projectId,targetId);assert.equal(blocked,s);assert.equal(blocked.players[0].hand.length,1);s={...s,players:s.players.map((p,i)=>i?{...p,progress:{...p.progress,[projectId]:2}}:p)};const played=playCard(s,"blocked-setback",projectId,targetId);assert.notEqual(played,s);assert.ok((played.players[1].progress[projectId]||0)<2)});
